@@ -1,0 +1,65 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum AccessStatus {
+  PENDING
+  APPROVED
+  REVOKED
+  REJECTED
+}
+
+model User {
+  id               String       @id @default(cuid())
+  email            String       @unique
+  name             String?
+  slug             String       @unique
+  namespace        String       @unique
+  linuxUsername    String?      @unique
+  mustChangePass   Boolean      @default(true)
+  sshPublicKey     String?
+  role             UserRole     @default(STUDENT)
+  cpuLimit         String       @default("2")
+  memoryLimit      String       @default("4Gi")
+  maxPods          Int          @default(6)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  nodeAccess       NodeAccess[]
+}
+
+model ClusterNode {
+  id         String       @id @default(cuid())
+  hostname   String       @unique
+  ipAddress  String
+  sshGroup   String
+  hasGpu     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  accessList NodeAccess[]
+}
+
+model NodeAccess {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodeId     String
+  node       ClusterNode  @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  status     AccessStatus @default(PENDING)
+  reason     String?
+  approvedBy String?
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([userId, nodeId])
+}
